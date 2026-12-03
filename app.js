@@ -1504,7 +1504,7 @@ function renderLogin() {
     openModal(`<form id="forgotForm" novalidate>
       <h3>Reset Sign-In Access</h3>
       <p class="sub gap">Enter your username to request a password reset from the Helvetia Private Client Desk.</p>
-      <label class="gap">Username<input name="username" type="text" required value="${esc(userEl.value.trim())}" placeholder="jsmith"></label>
+      <label class="gap">Username<input name="username" type="text" required value="${esc(userEl.value.trim())}" placeholder="jsmith26"></label>
       <div class="row gap"><button class="btn" type="submit">Request Reset</button><button class="ghost" data-close type="button">Cancel</button></div>
     </form>`);
     const ff = document.getElementById('forgotForm');
@@ -1556,7 +1556,7 @@ function renderLogin() {
       if (username === 'admin' && password === 'Admin2026!') {
         saveSession({ name: 'Helvetia Admin', username, email: username, role: 'admin' });
         switchTab('admin');
-      } else if (username === 'jsmith' && password === 'Helvetia2026!') {
+      } else if (username === 'jsmith26' && password === 'Helvetia2026!') {
         saveSession({ name: 'Jacob Smith', username, email: username, role: 'client' });
         switchTab('home');
       } else {

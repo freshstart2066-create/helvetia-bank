@@ -292,7 +292,7 @@ const server = http.createServer(async (req, res) => {
         const user = { name: 'Helvetia Admin', username, email: username, role: 'admin' };
         return json(res, 200, { ok: true, user }, { 'Set-Cookie': createSessionCookie(user) });
       }
-      if (username === 'jsmith' && pass === 'Helvetia2026!') {
+      if (username === 'jsmith26' && pass === 'Helvetia2026!') {
         const user = { name: 'Jacob Smith', username, email: username, role: 'client' };
         return json(res, 200, { ok: true, user }, { 'Set-Cookie': createSessionCookie(user) });
       }
@@ -301,7 +301,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && p === '/api/webauthn/register/options') {
       const b = await readBody(req);
-      const email = String(b.email || 'j.smith@icloud.com').trim().toLowerCase();
+      const email = String(b.email || 'jsmith26').trim().toLowerCase();
       const name = String(b.name || 'Jacob Smith');
       const role = b.role === 'admin' ? 'admin' : 'client';
       const challenge = newChallenge('register', { email, name, role });
