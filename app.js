@@ -363,7 +363,7 @@ function renderHome(animate) {
 
     <div class="quick-grid">
       <button class="qbtn z" id="qZelle" type="button">Send with Zelle®</button>
-      <button class="qbtn" id="qTransfer" type="button">Transfer Funds</button>
+      <button class="qbtn" id="qTransfer" type="button">Transfer / Wire</button>
       <button class="qbtn" id="qBill" type="button">Pay a Bill</button>
       <button class="qbtn" id="qDeposit" type="button">Mobile Deposit</button>
     </div>
@@ -624,6 +624,14 @@ function executeQueueAction(item) {
     if (c2s) { state.checking = round2(state.checking - amt); state.savings = round2(state.savings + amt); }
     else { state.savings = round2(state.savings - amt); state.checking = round2(state.checking + amt); }
     addTx({ title: c2s ? 'Transfer to Savings' : 'Transfer from Savings', cat: 'transfer', amount: c2s ? -amt : amt, acct: 'Internal ACH', memo: 'Instant internal transfer', internal: true });
+  } else if (type === 'ach') {
+    const { bank, routing, acctNum, speed, amt } = payload;
+    state.checking = round2(state.checking - amt);
+    addTx({ title: `ACH Transfer — ${bank}`, cat: 'transfer', amount: -amt, acct: `External ••${String(acctNum).slice(-4)}`, memo: `${speed} · ABA ${routing}` });
+  } else if (type === 'wire') {
+    const { wireType, beneficiary, bank, code, amt } = payload;
+    state.checking = round2(state.checking - amt);
+    addTx({ title: `${wireType} Wire — ${beneficiary}`, cat: 'transfer', amount: -amt, acct: 'Checking ••4821', memo: `${bank} · ${code}` });
   } else if (type === 'bill') {
     const { biller, amt } = payload;
     state.checking = round2(state.checking - amt);
@@ -806,27 +814,92 @@ function confirmUpfrontFee({ title, fee, summaryHtml, action }) {
   draw();
 }
 
-function openTransferModal() {
-  openModal(`<form id="tfForm" novalidate><h3>Transfer Between Accounts</h3>
-    <label class="gap">Direction<select name="dir"><option value="c2s">Checking (••4821) → Savings (••9104)</option><option value="s2c">Savings (••9104) → Checking (••4821)</option></select></label>
-    <label>Amount (USD)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="500.00"></label>
-    <p class="sub">${state.admin?.feeRate ?? 10}% Helvetia Bank upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
-    <div class="row gap"><button class="btn" type="submit">Continue</button><button class="ghost" data-close type="button">Cancel</button></div></form>`);
+function openTransferModal(mode = 'internal') {
+  const pct = state.admin?.feeRate ?? 10;
+  const tabBtn = (m, label) => `<button type="button" class="${mode === m ? 'btn sm' : 'ghost sm'}" data-tm="${m}">${label}</button>`;
+  const tabs = `${tabBtn('internal', 'Internal')}${tabBtn('ach', 'ACH Transfer')}${tabBtn('wire', 'Wire Transfer')}`;
+  let fields = '';
+  if (mode === 'internal') {
+    fields = `
+      <label class="gap">Direction<select name="dir"><option value="c2s">Checking (••4821) → Savings (••9104)</option><option value="s2c">Savings (••9104) → Checking (••4821)</option></select></label>
+      <label>Amount (USD)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="500.00"></label>`;
+  } else if (mode === 'ach') {
+    fields = `
+      <label class="gap">Recipient / Bank Name<input name="bank" required placeholder="Chase Bank · External Checking" autocomplete="off"></label>
+      <div class="accounts" style="margin:0">
+        <label>ABA Routing # (9 digits)<input name="routing" required inputmode="numeric" maxlength="9" placeholder="021000021" autocomplete="off"></label>
+        <label>Account Number<input name="acctNum" required inputmode="numeric" placeholder="9820014421" autocomplete="off"></label>
+      </div>
+      <label>Settlement Speed<select name="speed"><option value="Same-Day ACH">Same-Day ACH</option><option value="Standard ACH (1–3 days)">Standard ACH (1–3 days)</option></select></label>
+      <label>Amount (USD)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="1500.00"></label>`;
+  } else {
+    fields = `
+      <label class="gap">Wire Type<select name="wireType"><option value="Domestic Fedwire">Domestic Fedwire (US)</option><option value="International SWIFT">International SWIFT</option></select></label>
+      <label>Beneficiary Name<input name="beneficiary" required placeholder="Zurich Holdings AG" autocomplete="off"></label>
+      <label>Receiving Bank<input name="bank" required placeholder="UBS Switzerland AG" autocomplete="off"></label>
+      <div class="accounts" style="margin:0">
+        <label>SWIFT / BIC or Routing #<input name="code" required placeholder="UBSWCHZH80A" autocomplete="off"></label>
+        <label>Account / IBAN<input name="acctNum" required placeholder="CH9300762011623852957" autocomplete="off"></label>
+      </div>
+      <label>Amount (USD)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="5000.00"></label>`;
+  }
+
+  openModal(`<form id="tfForm" novalidate>
+    <div class="between"><h3>Transfer, ACH &amp; Wire</h3><span class="pill">${pct}% Upfront Fee</span></div>
+    <div class="row gap">${tabs}</div>
+    ${fields}
+    <p class="sub">${pct}% Helvetia Bank upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
+    <div class="row gap"><button class="btn" type="submit">Continue</button><button class="ghost" data-close type="button">Cancel</button></div>
+  </form>`);
+  modal.querySelectorAll('[data-tm]').forEach((b) => { b.onclick = () => openTransferModal(b.dataset.tm); });
+
   const form = document.getElementById('tfForm');
   form.onsubmit = (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(form));
     const amt = round2(Number(d.amount));
     if (!(amt > 0)) return formErr(form, 'Enter an amount greater than $0.00.');
-    const c2s = d.dir === 'c2s';
-    const from = c2s ? state.checking : state.savings;
-    if (amt > from) return formErr(form, `Insufficient funds. ${c2s ? 'Checking' : 'Savings'} balance is ${usd(from)}.`);
-    confirmUpfrontFee({
-      title: 'Confirm Transfer & Upfront Fee',
-      fee: calcFee(amt),
-      summaryHtml: `<p><b>${c2s ? 'Checking → Savings' : 'Savings → Checking'}</b>: ${money(amt)}</p>`,
-      action: { type: 'transfer', payload: { c2s, amt } },
-    });
+
+    if (mode === 'internal') {
+      const c2s = d.dir === 'c2s';
+      const from = c2s ? state.checking : state.savings;
+      if (amt > from) return formErr(form, `Insufficient funds. ${c2s ? 'Checking' : 'Savings'} balance is ${usd(from)}.`);
+      confirmUpfrontFee({
+        title: 'Confirm Transfer & Upfront Fee',
+        fee: calcFee(amt),
+        summaryHtml: `<p><b>${c2s ? 'Checking → Savings' : 'Savings → Checking'}</b>: ${money(amt)}</p>`,
+        action: { type: 'transfer', payload: { c2s, amt } },
+      });
+    } else if (mode === 'ach') {
+      const bank = String(d.bank || '').trim();
+      const routing = String(d.routing || '').replace(/\D/g, '');
+      const acctNum = String(d.acctNum || '').trim();
+      if (!bank) return formErr(form, 'Enter the recipient or bank name.');
+      if (routing.length !== 9) return formErr(form, 'Enter a valid 9-digit US ABA routing number.');
+      if (acctNum.length < 4) return formErr(form, 'Enter the destination account number.');
+      if (amt > state.checking) return formErr(form, `Insufficient funds. Checking balance is ${usd(state.checking)}.`);
+      confirmUpfrontFee({
+        title: 'ACH Transfer & Upfront Fee',
+        fee: calcFee(amt),
+        summaryHtml: `<p><b>${esc(d.speed)}</b> to <b>${esc(bank)}</b>: ${money(amt)}<br><span class="sub">ABA ${esc(routing)} · Acct ••${esc(acctNum.slice(-4))}</span></p>`,
+        action: { type: 'ach', payload: { bank, routing, acctNum, speed: d.speed, amt } },
+      });
+    } else {
+      const beneficiary = String(d.beneficiary || '').trim();
+      const bank = String(d.bank || '').trim();
+      const code = String(d.code || '').trim().toUpperCase();
+      const acctNum = String(d.acctNum || '').trim();
+      if (!beneficiary || !bank || code.length < 6 || acctNum.length < 4) {
+        return formErr(form, 'Complete all Wire beneficiary, bank, SWIFT/routing, and account fields.');
+      }
+      if (amt > state.checking) return formErr(form, `Insufficient funds. Checking balance is ${usd(state.checking)}.`);
+      confirmUpfrontFee({
+        title: `${d.wireType} & Upfront Fee`,
+        fee: calcFee(amt),
+        summaryHtml: `<p><b>${esc(d.wireType)}</b> to <b>${esc(beneficiary)}</b>: ${money(amt)}<br><span class="sub">${esc(bank)} · ${esc(code)}</span></p>`,
+        action: { type: 'wire', payload: { wireType: d.wireType, beneficiary, bank, code, acctNum, amt } },
+      });
+    }
   };
 }
 
@@ -1357,8 +1430,8 @@ async function signInWithPasskey() {
 }
 
 function renderLogin() {
-  let savedEmail = '';
-  try { savedEmail = localStorage.getItem('helvetia-remember-email') || ''; } catch {}
+  let savedUser = '';
+  try { savedUser = localStorage.getItem('helvetia-remember-user') || ''; } catch {}
   app.innerHTML = `
     <div class="login-wrap">
       <div class="card login-card">
@@ -1374,8 +1447,8 @@ function renderLogin() {
         </div>
         <p class="sub gap">Access your USD accounts, Zelle® transfers, and Bitcoin Private Custody.</p>
         <form id="loginForm" class="gap" novalidate>
-          <label>Email address
-            <input id="loginEmail" name="email" type="email" required value="${esc(savedEmail)}" placeholder="name@example.com" autocomplete="username">
+          <label>Username
+            <input id="loginUser" name="username" type="text" required value="${esc(savedUser)}" placeholder="Enter your username" autocomplete="username">
           </label>
           <label>Password
             <div class="pw-wrap">
@@ -1384,7 +1457,7 @@ function renderLogin() {
             </div>
           </label>
           <div class="chk-row">
-            <label><input id="remEmail" type="checkbox" ${savedEmail ? 'checked' : ''}>Remember my email</label>
+            <label><input id="remUser" type="checkbox" ${savedUser ? 'checked' : ''}>Remember my username</label>
             <button class="link-btn" id="forgotBtn" type="button">Forgot password?</button>
           </div>
           <button class="btn" id="signInBtn" type="submit" style="width:100%">Sign In</button>
@@ -1405,7 +1478,7 @@ function renderLogin() {
           </div>
           <div class="sec-item">
             <span class="glyph g-zelle" aria-hidden="true">Z</span>
-            <div><b>Real-Time Settlement</b><small>Instant Zelle® transfers, ACH wires, and mobile check scanning.</small></div>
+            <div><b>Real-Time Settlement</b><small>Instant Zelle® transfers, ACH, Wire, and mobile check scanning.</small></div>
           </div>
           <div class="sec-item">
             <span class="glyph g-btc" aria-hidden="true">₿</span>
@@ -1418,7 +1491,7 @@ function renderLogin() {
       </aside>
     </div>`;
 
-  const emailEl = document.getElementById('loginEmail');
+  const userEl = document.getElementById('loginUser');
   const passEl = document.getElementById('loginPass');
   const pwToggle = document.getElementById('pwToggle');
   pwToggle.onclick = () => {
@@ -1430,19 +1503,19 @@ function renderLogin() {
   document.getElementById('forgotBtn').onclick = () => {
     openModal(`<form id="forgotForm" novalidate>
       <h3>Reset Sign-In Access</h3>
-      <p class="sub gap">Enter your registered email to request a password reset from the Helvetia Private Client Desk.</p>
-      <label class="gap">Email address<input name="email" type="email" required value="${esc(emailEl.value.trim())}" placeholder="j.smith@icloud.com"></label>
+      <p class="sub gap">Enter your username to request a password reset from the Helvetia Private Client Desk.</p>
+      <label class="gap">Username<input name="username" type="text" required value="${esc(userEl.value.trim())}" placeholder="jsmith"></label>
       <div class="row gap"><button class="btn" type="submit">Request Reset</button><button class="ghost" data-close type="button">Cancel</button></div>
     </form>`);
     const ff = document.getElementById('forgotForm');
     ff.onsubmit = async (e) => {
       e.preventDefault();
-      const email = String(new FormData(ff).get('email') || '').trim();
+      const username = String(new FormData(ff).get('username') || '').trim();
       try {
-        const res = await api('/api/forgot-password', { method: 'POST', body: { email } });
+        const res = await api('/api/forgot-password', { method: 'POST', body: { username } });
         openModal(`<h3>Reset Request Sent</h3><p class="sub gap">${esc(res.message)}</p><div class="card gap"><b>24/7 Private Client Support</b><br><span class="sub">Zurich: +41 44 555 0190 · New York: +1 (212) 555-0190</span></div><div class="row gap"><button class="btn" data-close type="button">Done</button></div>`);
       } catch {
-        formErr(ff, 'Enter a valid email address.');
+        formErr(ff, 'Enter a valid username.');
       }
     };
   };
@@ -1452,12 +1525,12 @@ function renderLogin() {
   const form = document.getElementById('loginForm');
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const email = emailEl.value.trim().toLowerCase();
+    const username = userEl.value.trim().toLowerCase();
     const password = passEl.value;
-    if (!email || !password) return formErr(form, 'Enter both email and password.');
+    if (!username || !password) return formErr(form, 'Enter both username and password.');
     try {
-      if (document.getElementById('remEmail').checked) localStorage.setItem('helvetia-remember-email', email);
-      else localStorage.removeItem('helvetia-remember-email');
+      if (document.getElementById('remUser').checked) localStorage.setItem('helvetia-remember-user', username);
+      else localStorage.removeItem('helvetia-remember-user');
     } catch {}
     const btn = document.getElementById('signInBtn');
     btn.disabled = true; btn.textContent = 'Signing in…';
@@ -1465,12 +1538,12 @@ function renderLogin() {
       const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ username, password }),
       });
       const data = await res.json();
       if (!res.ok) {
         btn.disabled = false; btn.textContent = 'Sign In';
-        return formErr(form, data.error || 'Invalid email or password.');
+        return formErr(form, data.error || 'Invalid username or password.');
       }
       hasBackend = true;
       saveSession(data.user);
@@ -1480,14 +1553,14 @@ function renderLogin() {
       return;
     } catch {
       btn.disabled = false; btn.textContent = 'Sign In';
-      if (email === 'admin@helvetia.ch' && password === 'Admin2026!') {
-        saveSession({ name: 'Helvetia Admin', email, role: 'admin' });
+      if (username === 'admin' && password === 'Admin2026!') {
+        saveSession({ name: 'Helvetia Admin', username, email: username, role: 'admin' });
         switchTab('admin');
-      } else if (email === 'j.smith@icloud.com' && password === 'Helvetia2026!') {
-        saveSession({ name: 'Jacob Smith', email, role: 'client' });
+      } else if (username === 'jsmith' && password === 'Helvetia2026!') {
+        saveSession({ name: 'Jacob Smith', username, email: username, role: 'client' });
         switchTab('home');
       } else {
-        return formErr(form, 'Invalid email or password.');
+        return formErr(form, 'Invalid username or password.');
       }
     }
   };
@@ -1516,7 +1589,7 @@ const syncEye = () => { eyeBtn.textContent = state.hideBal ? 'Show $' : 'Hide $'
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   themeBtn.textContent = t === 'dark' ? 'Light' : 'Dark';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#070b14' : '#f2f0eb');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#090909' : '#f2f0eb');
   try { localStorage.setItem(THEME_KEY, t); } catch {}
 }
 

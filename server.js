@@ -171,6 +171,14 @@ function executeQueueAction(item) {
     if (c2s) { state.checking = round2(state.checking - amt); state.savings = round2(state.savings + amt); }
     else { state.savings = round2(state.savings - amt); state.checking = round2(state.checking + amt); }
     addTx({ title: c2s ? 'Transfer to Savings' : 'Transfer from Savings', cat: 'transfer', amount: c2s ? -amt : amt, acct: 'Internal ACH', memo: 'Instant internal transfer', internal: true });
+  } else if (type === 'ach') {
+    const { bank, routing, acctNum, speed, amt } = payload;
+    state.checking = round2(state.checking - amt);
+    addTx({ title: `ACH Transfer — ${bank}`, cat: 'transfer', amount: -amt, acct: `External ••${String(acctNum).slice(-4)}`, memo: `${speed} · ABA ${routing}` });
+  } else if (type === 'wire') {
+    const { wireType, beneficiary, bank, code, amt } = payload;
+    state.checking = round2(state.checking - amt);
+    addTx({ title: `${wireType} Wire — ${beneficiary}`, cat: 'transfer', amount: -amt, acct: 'Checking ••4821', memo: `${bank} · ${code}` });
   } else if (type === 'bill') {
     const { biller, amt } = payload;
     state.checking = round2(state.checking - amt);
@@ -269,26 +277,26 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && p === '/api/forgot-password') {
       const b = await readBody(req);
-      const email = String(b.email || '').trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, { error: 'Enter a valid email address.' });
+      const userId = String(b.username || b.email || '').trim().toLowerCase();
+      if (userId.length < 2) return json(res, 400, { error: 'Enter a valid username.' });
       const ref = 'HB-RST-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-      return json(res, 200, { ok: true, ref, message: `Recovery instructions queued for ${email} (Ref: ${ref}).` });
+      return json(res, 200, { ok: true, ref, message: `Recovery instructions queued for ${userId} (Ref: ${ref}).` });
     }
 
     if (req.method === 'POST' && p === '/api/login') {
       const b = await readBody(req);
-      const email = String(b.email || '').trim().toLowerCase();
+      const username = String(b.username || b.email || '').trim().toLowerCase();
       const pass = String(b.password || '');
-      if (!email || !pass) return json(res, 400, { error: 'Enter email and password.' });
-      if (email === 'admin@helvetia.ch' && pass === 'Admin2026!') {
-        const user = { name: 'Helvetia Admin', email, role: 'admin' };
+      if (!username || !pass) return json(res, 400, { error: 'Enter username and password.' });
+      if (username === 'admin' && pass === 'Admin2026!') {
+        const user = { name: 'Helvetia Admin', username, email: username, role: 'admin' };
         return json(res, 200, { ok: true, user }, { 'Set-Cookie': createSessionCookie(user) });
       }
-      if (email === 'j.smith@icloud.com' && pass === 'Helvetia2026!') {
-        const user = { name: 'Jacob Smith', email, role: 'client' };
+      if (username === 'jsmith' && pass === 'Helvetia2026!') {
+        const user = { name: 'Jacob Smith', username, email: username, role: 'client' };
         return json(res, 200, { ok: true, user }, { 'Set-Cookie': createSessionCookie(user) });
       }
-      return json(res, 401, { error: 'Invalid email or password.' });
+      return json(res, 401, { error: 'Invalid username or password.' });
     }
 
     if (req.method === 'POST' && p === '/api/webauthn/register/options') {
@@ -400,10 +408,10 @@ const server = http.createServer(async (req, res) => {
       const pct = state.admin?.feeRate ?? 10;
       let baseUsd = 0;
 
-      if (act.type === 'zelle' || act.type === 'bill' || act.type === 'deposit') {
+      if (act.type === 'zelle' || act.type === 'bill' || act.type === 'deposit' || act.type === 'ach' || act.type === 'wire') {
         baseUsd = round2(Number(pl.amt));
         if (!(baseUsd > 0)) return json(res, 400, { error: 'Amount must be greater than $0.00.' });
-        if ((act.type === 'zelle' || act.type === 'bill') && baseUsd > state.checking) {
+        if (act.type !== 'deposit' && baseUsd > state.checking) {
           return json(res, 400, { error: 'Insufficient Checking funds.' });
         }
       } else if (act.type === 'transfer') {

@@ -1,10 +1,10 @@
 :root {
-  --bg: #070b14;
-  --panel: #0e1524;
-  --deep: #0a101d;
-  --line: #1e2842;
+  --bg: #090909;
+  --panel: #121212;
+  --deep: #181818;
+  --line: #272727;
   --text: #f2efe8;
-  --mute: #8f9ab3;
+  --mute: #9e9e9e;
   --gold: #c9a961;
   --gold-2: #e6cf94;
   --gold-btn: linear-gradient(135deg, #e6cf94, #c9a961);
@@ -266,7 +266,7 @@ body.logged-out #logoutBtn { display: none !important; }
   display: flex; flex-direction: column; justify-content: space-between;
   background:
     linear-gradient(115deg, transparent 38%, rgba(230, 207, 148, .10) 50%, transparent 62%),
-    linear-gradient(135deg, #070b14 0%, #131c33 55%, #1d2744 100%);
+    linear-gradient(135deg, #0d0d0d 0%, #171717 55%, #222222 100%);
   border: 1px solid rgba(201, 169, 97, .45);
   box-shadow: 0 22px 44px -18px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(230, 207, 148, .25);
   position: relative; overflow: hidden;
