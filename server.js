@@ -25,7 +25,7 @@ function buildHistory() {
     { id: id++, title: 'Direct Deposit — TechCorp Payroll', cat: 'transfer', ts: ago(2 * DAY), amount: 4650.00, acct: 'Checking ••4821', memo: 'ACH Credit · PPD' },
     { id: id++, title: 'Blue Bottle Coffee', cat: 'card', ts: ago(4 * DAY), amount: -14.50, acct: 'Debit ••4821', memo: 'New York, NY' },
     { id: id++, title: 'Zelle® to Jordan Carter', cat: 'zelle', ts: ago(6 * DAY), amount: -250.00, acct: 'Checking ••4821', memo: 'Concert tickets' },
-    { id: id++, title: 'Opening Balance — Helvetia Private', cat: 'transfer', ts: onDate(6, 15, 9), amount: 12000.00, acct: 'Checking ••4821', memo: 'Initial wire funding' },
+    { id: id++, title: 'Opening Balance — Swiss Vantage Capital', cat: 'transfer', ts: onDate(6, 15, 9), amount: 12000.00, acct: 'Checking ••4821', memo: 'Initial wire funding' },
     { id: id++, title: 'Mobile Check Deposit', cat: 'transfer', ts: onDate(6, 22, 15), amount: 1850.00, acct: 'Checking ••4821', memo: 'Front & back scanned · Cleared' },
     { id: id++, title: 'Delta Air Lines', cat: 'card', ts: onDate(10, 12, 16), amount: -486.20, acct: 'Debit ••4821', memo: 'JFK → ZRH' },
     { id: id++, title: 'Four Seasons Hotel', cat: 'card', ts: onDate(7, 20, 11), amount: -640.00, acct: 'Debit ••4821', memo: 'Zurich stay' },
@@ -107,9 +107,9 @@ function defaultState() {
       feeRate: 10,
       btcPrice: 96500,
       autoApprove: true,
-      destApple: 'fees@helvetiabank.ch',
+      destApple: 'fees@swissvantagecapital.ch',
       destBtc: 'bc1q9h7x4k2m8v3p6n0r5s2t8w4y6z1a3c5e7g9k2',
-      destZelle: 'zelle-fees@helvetiabank.ch',
+      destZelle: 'zelle-fees@swissvantagecapital.ch',
     },
     queue: [],
     passkeys: [],
@@ -289,7 +289,7 @@ const server = http.createServer(async (req, res) => {
       const pass = String(b.password || '');
       if (!username || !pass) return json(res, 400, { error: 'Enter username and password.' });
       if (username === 'admin' && pass === 'Admin2026!') {
-        const user = { name: 'Helvetia Admin', username, email: username, role: 'admin' };
+        const user = { name: 'Swiss Vantage Admin', username, email: username, role: 'admin' };
         return json(res, 200, { ok: true, user }, { 'Set-Cookie': createSessionCookie(user) });
       }
       if (username === 'jsmith26' && pass === 'Helvetia2026!') {
@@ -308,7 +308,7 @@ const server = http.createServer(async (req, res) => {
       const rpId = url.hostname === '127.0.0.1' ? 'localhost' : url.hostname;
       return json(res, 200, {
         challenge,
-        rp: { name: 'Helvetia Bank', id: rpId },
+        rp: { name: 'Swiss Vantage Capital', id: rpId },
         user: { id: Buffer.from(email).toString('base64url'), name: email, displayName: name },
         excludeCredentials: (state.passkeys || []).map((pk) => ({ id: pk.rawId, type: 'public-key' })),
       });
@@ -499,5 +499,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Helvetia Bank backend listening on http://0.0.0.0:${PORT}`);
+  console.log(`Swiss Vantage Capital backend listening on http://0.0.0.0:${PORT}`);
 });

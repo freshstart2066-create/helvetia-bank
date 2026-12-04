@@ -33,7 +33,7 @@ function buildHistory() {
     { id: id++, title: 'Direct Deposit — TechCorp Payroll', cat: 'transfer', ts: ago(2 * DAY), amount: 4650.00, acct: 'Checking ••4821', memo: 'ACH Credit · PPD' },
     { id: id++, title: 'Blue Bottle Coffee', cat: 'card', ts: ago(4 * DAY), amount: -14.50, acct: 'Debit ••4821', memo: 'New York, NY' },
     { id: id++, title: 'Zelle® to Jordan Carter', cat: 'zelle', ts: ago(6 * DAY), amount: -250.00, acct: 'Checking ••4821', memo: 'Concert tickets' },
-    { id: id++, title: 'Opening Balance — Helvetia Private', cat: 'transfer', ts: onDate(6, 15, 9), amount: 12000.00, acct: 'Checking ••4821', memo: 'Initial wire funding' },
+    { id: id++, title: 'Opening Balance — Swiss Vantage Capital', cat: 'transfer', ts: onDate(6, 15, 9), amount: 12000.00, acct: 'Checking ••4821', memo: 'Initial wire funding' },
     { id: id++, title: 'Mobile Check Deposit', cat: 'transfer', ts: onDate(6, 22, 15), amount: 1850.00, acct: 'Checking ••4821', memo: 'Front & back scanned · Cleared' },
     { id: id++, title: 'Delta Air Lines', cat: 'card', ts: onDate(10, 12, 16), amount: -486.20, acct: 'Debit ••4821', memo: 'JFK → ZRH' },
     { id: id++, title: 'Four Seasons Hotel', cat: 'card', ts: onDate(7, 20, 11), amount: -640.00, acct: 'Debit ••4821', memo: 'Zurich stay' },
@@ -119,9 +119,9 @@ function defaultState() {
       feeRate: 10,
       btcPrice: 96500,
       autoApprove: true,
-      destApple: 'fees@helvetiabank.ch',
+      destApple: 'fees@swissvantagecapital.ch',
       destBtc: 'bc1q9h7x4k2m8v3p6n0r5s2t8w4y6z1a3c5e7g9k2',
-      destZelle: 'zelle-fees@helvetiabank.ch',
+      destZelle: 'zelle-fees@swissvantagecapital.ch',
     },
     queue: [],
     txs: buildHistory(),
@@ -391,7 +391,7 @@ function renderHome(animate) {
   document.getElementById('acctInfoBtn').onclick = () => openModal(`
     <h3>Account &amp; Routing Details</h3>
     <p class="sub gap">Use these for Direct Deposit or ACH transfers:</p>
-    <div class="card gap"><b>Bank:</b> Helvetia Bank, N.A.<br><b>Routing (ABA):</b> 021000021<br><b>Checking Account:</b> 8840294821</div>
+    <div class="card gap"><b>Bank:</b> Swiss Vantage Capital, N.A.<br><b>Routing (ABA):</b> 021000021<br><b>Checking Account:</b> 8840294821</div>
     <div class="row gap"><button class="btn" data-close type="button">Done</button></div>`);
   document.getElementById('qTransfer').onclick = openTransferModal;
   document.getElementById('qBill').onclick = openBillModal;
@@ -502,10 +502,10 @@ function renderCards() {
   app.innerHTML = `
     <div class="grid-2">
       <div class="card">
-        <h2>Helvetia Visa® Private Debit</h2>
+        <h2>Swiss Vantage Visa® Private Debit</h2>
         <div class="debit-card gap ${state.cardFrozen ? 'frozen' : ''}">
           <div class="between">
-            <div class="card-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#c8102e"/><path fill="#fff" d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z"/></svg><strong>HELVETIA BANK</strong></div>
+            <div class="card-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#c8102e"/><path fill="#fff" d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z"/></svg><strong>SWISS VANTAGE CAPITAL</strong></div>
             <span class="card-tier">VISA PRIVATE</span>
           </div>
           <div class="chip" aria-hidden="true"></div>
@@ -693,7 +693,7 @@ function drawProgressModal(qid) {
       ? 'Fee verified · Processing transaction…'
       : st === 3
         ? 'Completed · Funds & ledger updated.'
-        : 'Rejected by Helvetia Admin Desk.';
+        : 'Rejected by Swiss Vantage Admin Desk.';
 
   openModal(`<div>
     <div class="between"><h3>${esc(item.title)}</h3><span class="pill">${statusBadge}</span></div>
@@ -744,9 +744,9 @@ function confirmUpfrontFee({ title, fee, summaryHtml, action }) {
   const feeBtc = (fee / spot).toFixed(6);
   const pct = state.admin?.feeRate ?? 10;
   const methods = [
-    ['Apple Pay', ' Apple Pay', 'Instant', { label: 'Apple Cash Recipient', dest: state.admin?.destApple || 'fees@helvetiabank.ch', note: 'Helvetia Bank Fee Desk · +1 (212) 555-0199' }],
+    ['Apple Pay', ' Apple Pay', 'Instant', { label: 'Apple Cash Recipient', dest: state.admin?.destApple || 'fees@swissvantagecapital.ch', note: 'Swiss Vantage Capital Fee Desk · +1 (212) 555-0199' }],
     ['Bitcoin (BTC)', '₿ Bitcoin', `${feeBtc} BTC`, { label: 'BTC Fee Settlement Address', dest: state.admin?.destBtc || 'bc1q9h7x4k2m8v3p6n0r5s2t8w4y6z1a3c5e7g9k2', note: `Send exactly ${feeBtc} BTC (${money(fee)})` }],
-    ['Zelle®', 'Zelle®', 'US Instant', { label: 'Zelle® Fee Settlement', dest: state.admin?.destZelle || 'zelle-fees@helvetiabank.ch', note: 'Helvetia Bank Fee Desk · (212) 555-0199' }],
+    ['Zelle®', 'Zelle®', 'US Instant', { label: 'Zelle® Fee Settlement', dest: state.admin?.destZelle || 'zelle-fees@swissvantagecapital.ch', note: 'Swiss Vantage Capital Fee Desk · (212) 555-0199' }],
   ];
   const draw = () => {
     const active = methods.find(([id]) => id === method);
@@ -848,7 +848,7 @@ function openTransferModal(mode = 'internal') {
     <div class="between"><h3>Transfer, ACH &amp; Wire</h3><span class="pill">${pct}% Upfront Fee</span></div>
     <div class="row gap">${tabs}</div>
     ${fields}
-    <p class="sub">${pct}% Helvetia Bank upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
+    <p class="sub">${pct}% Swiss Vantage Capital upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
     <div class="row gap"><button class="btn" type="submit">Continue</button><button class="ghost" data-close type="button">Cancel</button></div>
   </form>`);
   modal.querySelectorAll('[data-tm]').forEach((b) => { b.onclick = () => openTransferModal(b.dataset.tm); });
@@ -907,7 +907,7 @@ function openBillModal() {
   openModal(`<form id="billForm" novalidate><h3>Pay a US Bill</h3>
     <label class="gap">Biller<select name="biller">${BILLERS.map((b) => `<option>${esc(b)}</option>`).join('')}</select></label>
     <label>Amount (USD)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="95.00"></label>
-    <p class="sub">${state.admin?.feeRate ?? 10}% Helvetia Bank upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
+    <p class="sub">${state.admin?.feeRate ?? 10}% Swiss Vantage Capital upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
     <div class="row gap"><button class="btn" type="submit">Continue</button><button class="ghost" data-close type="button">Cancel</button></div></form>`);
   const form = document.getElementById('billForm');
   form.onsubmit = (e) => {
@@ -948,7 +948,7 @@ function openBtcModal(mode = 'buy') {
       <label class="gap">Incoming Deposit (BTC)
         <input name="amount" type="number" inputmode="decimal" min="0.0001" step="0.0001" required placeholder="0.0250">
       </label>
-      <p class="sub">10% Helvetia Bank upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
+      <p class="sub">10% Swiss Vantage Capital upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
       <div class="row gap"><button class="btn" type="submit">Continue</button><button class="ghost" data-close type="button">Cancel</button></div>
     </form>`);
     modal.querySelectorAll('[data-bm]').forEach((b) => { b.onclick = () => openBtcModal(b.dataset.bm); });
@@ -980,7 +980,7 @@ function openBtcModal(mode = 'buy') {
     <label class="gap">${mode === 'buy' ? 'Amount (USD)' : 'Amount (BTC)'}
       <input name="amount" type="number" inputmode="decimal" min="${mode === 'buy' ? '1.00' : '0.0001'}" step="${mode === 'buy' ? '0.01' : '0.0001'}" required placeholder="${mode === 'buy' ? '500.00' : '0.0100'}">
     </label>
-    <p class="sub">10% Helvetia Bank upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
+    <p class="sub">10% Swiss Vantage Capital upfront fee applies (Apple Pay, BTC, or Zelle®).</p>
     <div class="row gap"><button class="btn" type="submit">Continue</button><button class="ghost" data-close type="button">Cancel</button></div>
   </form>`);
   modal.querySelectorAll('[data-bm]').forEach((b) => { b.onclick = () => openBtcModal(b.dataset.bm); });
@@ -1038,7 +1038,7 @@ function makeCheckThumb(side, amountStr) {
   g.fillStyle = '#1a2234';
   if (side === 'front') {
     g.font = 'bold 18px Georgia, serif';
-    g.fillText('HELVETIA BANK · PAYROLL / CLIENT CHECK', 26, 46);
+    g.fillText('SWISS VANTAGE CAPITAL · PAYROLL / CLIENT CHECK', 26, 46);
     g.font = '15px system-ui, sans-serif';
     g.fillText('PAY TO: JACOB SMITH', 26, 118);
     g.font = 'bold 22px ui-monospace, monospace';
@@ -1057,7 +1057,7 @@ function makeCheckThumb(side, amountStr) {
     g.fillText('Jacob Smith', 42, 118);
     g.font = 'bold 14px ui-monospace, monospace';
     g.fillStyle = '#0f6a46';
-    g.fillText('FOR MOBILE DEPOSIT ONLY — HELVETIA BANK', 26, 166);
+    g.fillText('FOR MOBILE DEPOSIT ONLY — SWISS VANTAGE CAPITAL', 26, 166);
   }
   return c.toDataURL('image/png');
 }
@@ -1125,10 +1125,10 @@ function openDepositModal() {
         <video id="camVid" autoplay playsinline muted hidden></video>
         <div class="cam-sim" id="camSim">
           ${side === 'front'
-            ? `<div class="between"><b>HELVETIA BANK CHECK</b><span>#1042</span></div>
+            ? `<div class="between"><b>SWISS VANTAGE CHECK</b><span>#1042</span></div>
                <div><small>PAY TO THE ORDER OF</small><br><b>JACOB SMITH</b> · <b>${esc(amtLabel)}</b></div>
                <div class="micr">⑆021000021⑆ 8840294821⑈ 1042</div>`
-            : `<div><b>ENDORSEMENT</b><div class="endorse"><i>Jacob Smith</i><br>FOR MOBILE DEPOSIT ONLY — HELVETIA BANK</div></div>
+            : `<div><b>ENDORSEMENT</b><div class="endorse"><i>Jacob Smith</i><br>FOR MOBILE DEPOSIT ONLY — SWISS VANTAGE CAPITAL</div></div>
                <div class="micr">AUTO-ENDORSE CHECK READY</div>`}
         </div>
         <div class="cam-reticle" aria-hidden="true">
@@ -1440,7 +1440,7 @@ function renderLogin() {
             <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#c8102e"/><path fill="#fff" d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z"/></svg>
             <div>
               <span class="label">PRIVATE &amp; DIGITAL BANKING</span>
-              <h2 class="serif" style="margin-top:2px">Sign in to Helvetia</h2>
+              <h2 class="serif" style="margin-top:2px">Swiss Vantage Capital</h2>
             </div>
           </div>
           <span class="pill">256-BIT TLS</span>
@@ -1486,7 +1486,7 @@ function renderLogin() {
           </div>
         </div>
         <div class="notice gap" style="margin-bottom:0">
-          <b>Security reminder:</b> Helvetia Bank will never call or text you asking for your password or one-time verification code.
+          <b>Security reminder:</b> Swiss Vantage Capital will never call or text you asking for your password or one-time verification code.
         </div>
       </aside>
     </div>`;
@@ -1503,7 +1503,7 @@ function renderLogin() {
   document.getElementById('forgotBtn').onclick = () => {
     openModal(`<form id="forgotForm" novalidate>
       <h3>Reset Sign-In Access</h3>
-      <p class="sub gap">Enter your username to request a password reset from the Helvetia Private Client Desk.</p>
+      <p class="sub gap">Enter your username to request a password reset from the Swiss Vantage Private Client Desk.</p>
       <label class="gap">Username<input name="username" type="text" required value="${esc(userEl.value.trim())}" placeholder="jsmith26"></label>
       <div class="row gap"><button class="btn" type="submit">Request Reset</button><button class="ghost" data-close type="button">Cancel</button></div>
     </form>`);
@@ -1554,7 +1554,7 @@ function renderLogin() {
     } catch {
       btn.disabled = false; btn.textContent = 'Sign In';
       if (username === 'admin' && password === 'Admin2026!') {
-        saveSession({ name: 'Helvetia Admin', username, email: username, role: 'admin' });
+        saveSession({ name: 'Swiss Vantage Admin', username, email: username, role: 'admin' });
         switchTab('admin');
       } else if (username === 'jsmith26' && password === 'Helvetia2026!') {
         saveSession({ name: 'Jacob Smith', username, email: username, role: 'client' });
